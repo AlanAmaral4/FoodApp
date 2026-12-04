@@ -1,4 +1,4 @@
-# FoodApp
+# Food App
 
 App Android de cardápio de comida, feito em **Kotlin** e **Jetpack Compose** (Material 3) como projeto de estudo nas aulas da disciplina **Desenvolvimento para Dispositivos Móveis 1**.
 ## Funcionalidades
