@@ -9,45 +9,63 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import br.com.foodapp.sampledata.sampleProducts
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.foodapp.model.Product
 import br.com.foodapp.sampledata.sampleSections
 import br.com.foodapp.ui.component.ProductItemCard
 import br.com.foodapp.ui.component.ProductSection
 import br.com.foodapp.ui.component.SearchTextField
 import br.com.foodapp.ui.theme.FoodAppTheme
+import br.com.foodapp.ui.viewmodel.HomeViewModel
+
+
+data class HomeScreenUiState(
+    val sections: Map<String, List<Product>> = mapOf(),
+    val productSearchText: String = "",
+    val searchProducts: List<Product> = listOf()
+) {
+    fun isVisibleSection() = productSearchText.isBlank()
+}
+
 
 @Composable
-fun HomeScreen(modifier: Modifier) {
-    var productSearchText by remember { mutableStateOf("") }
+fun HomeScreen(
+    modifier: Modifier = Modifier,
+    viewModel: HomeViewModel
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val filteredProducts = remember(productSearchText) {
-        sampleProducts.filter { product ->
-            product.name.contains(productSearchText, ignoreCase = true) ||
-                    product.description?.contains(productSearchText, ignoreCase = true) ?: false
-        }
-    }
+    HomeScreen(
+        modifier = modifier,
+        state = state,
+        onTextChange = viewModel::onSearchTextChange
+    )
+}
+
+
+@Composable
+fun HomeScreen(
+    modifier: Modifier = Modifier,
+    state: HomeScreenUiState = HomeScreenUiState(),
+    onTextChange: (String) -> Unit = {}
+) {
 
     Column(
         modifier = modifier
     ) {
         SearchTextField(
-            text = productSearchText,
-            onTextChange = { newText ->
-                productSearchText = newText
-            }
+            text = state.productSearchText,
+            onTextChange = onTextChange
         )
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(vertical = 16.dp)
         ) {
-            if (productSearchText.isBlank()) {
-                for (section in sampleSections) {
+            if (state.isVisibleSection()) {
+                for (section in state.sections) {
                     val title = section.key
                     val products = section.value
                     item {
@@ -58,7 +76,7 @@ fun HomeScreen(modifier: Modifier) {
                     }
                 }
             } else {
-                items(filteredProducts) { product ->
+                items(state.searchProducts) { product ->
                     ProductItemCard(
                         product = product,
                         modifier = Modifier
@@ -76,7 +94,10 @@ private fun HomeScreenPreview() {
     FoodAppTheme() {
         Scaffold { paddingValues ->
             HomeScreen(
-                Modifier.padding(paddingValues)
+                Modifier.padding(paddingValues),
+                state = HomeScreenUiState(
+                    sections = sampleSections
+                )
             )
         }
 
